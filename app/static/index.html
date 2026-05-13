@@ -1,0 +1,485 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Delivery Orders API</title>
+    <style>
+      :root {
+        color-scheme: light;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+        background: #f5f9f5;
+        color: #1a1a2e;
+        --primary: #2e7d32;
+        --primary-dark: #1b5e20;
+        --primary-light: #e8f5e9;
+        --primary-accent: #66bb6a;
+        --secondary: #5d6b82;
+        --danger: #c62828;
+        --success: #2e7d32;
+        --border: #d4e0d4;
+        --card-shadow: 0 8px 25px rgba(46, 125, 50, 0.12);
+        --hover-shadow: 0 12px 35px rgba(46, 125, 50, 0.18);
+      }
+
+      * { box-sizing: border-box; }
+
+      body {
+        margin: 0;
+        line-height: 1.5;
+      }
+
+      header {
+        background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+        color: white;
+        padding: 24px 32px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+      }
+
+      header h1 {
+        margin: 0;
+        font-size: 1.5rem;
+        font-weight: 600;
+      }
+
+      main {
+        display: grid;
+        gap: 20px;
+        padding: 24px 32px 32px;
+        max-width: 1000px;
+        margin: 0 auto;
+      }
+
+      .grid {
+        display: grid;
+        gap: 16px;
+        grid-template-columns: 1fr; /* Вертикальное расположение */
+      }
+
+      .card {
+        background: white;
+        border-radius: 12px;
+        box-shadow: var(--card-shadow);
+        padding: 20px;
+        border: 1px solid var(--border);
+        transition: box-shadow 0.2s, transform 0.2s;
+      }
+
+      .card:hover {
+        box-shadow: var(--hover-shadow);
+        transform: translateY(-2px);
+      }
+
+      h2 {
+        margin: 0 0 16px;
+        font-size: 1.25rem;
+        color: var(--primary-dark);
+        padding-bottom: 12px;
+        border-bottom: 2px solid var(--primary-light);
+      }
+
+      form {
+        display: grid;
+        gap: 10px;
+      }
+
+      input,
+      textarea,
+      select,
+      button {
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        box-sizing: border-box;
+        font: inherit;
+        padding: 10px 12px;
+        width: 100%;
+        transition: border-color 0.2s, box-shadow 0.2s;
+        background: #fff;
+      }
+
+      input:focus,
+      textarea:focus,
+      select:focus {
+        outline: none;
+        border-color: var(--primary);
+        box-shadow: 0 0 0 3px var(--primary-light);
+      }
+
+      textarea {
+        min-height: 72px;
+        resize: vertical;
+        font-family: inherit;
+      }
+
+      button {
+        background: var(--primary);
+        border: 0;
+        color: white;
+        cursor: pointer;
+        font-weight: 600;
+        padding: 11px 16px;
+        border-radius: 8px;
+        transition: background 0.2s, transform 0.1s;
+      }
+
+      button:hover {
+        background: var(--primary-dark);
+      }
+
+      button:active {
+        transform: scale(0.98);
+      }
+
+      button.secondary {
+        background: var(--secondary);
+      }
+
+      button.secondary:hover {
+        background: #4a5568;
+      }
+
+      button.danger {
+        background: var(--danger);
+        padding: 6px 10px;
+        font-size: 13px;
+      }
+
+      button.danger:hover {
+        background: #b71c1c;
+      }
+
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        font-size: 14px;
+      }
+
+      th,
+      td {
+        border-bottom: 1px solid var(--border);
+        padding: 12px 10px;
+        text-align: left;
+        vertical-align: top;
+      }
+
+      th {
+        background: var(--primary-light);
+        color: var(--primary-dark);
+        font-weight: 600;
+        position: sticky;
+        top: 0;
+      }
+
+      tbody tr:hover {
+        background: #f5f9f5;
+      }
+
+      .actions {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+
+      .status {
+        border-radius: 999px;
+        display: inline-block;
+        font-size: 11px;
+        font-weight: 700;
+        padding: 4px 10px;
+        text-transform: uppercase;
+        letter-spacing: 0.3px;
+      }
+
+      .status.new {
+        background: #e3f2fd;
+        color: #1565c0;
+      }
+
+      .status.in_progress {
+        background: #fff3e0;
+        color: #ef6c00;
+      }
+
+      .status.approved {
+        background: #e8f5e9;
+        color: var(--success);
+      }
+
+      .status.rejected {
+        background: #ffebee;
+        color: var(--danger);
+      }
+
+      #message {
+        border-radius: 10px;
+        display: none;
+        padding: 12px 16px;
+        font-weight: 500;
+        position: sticky;
+        top: 12px;
+        z-index: 10;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+      }
+
+      #message.ok {
+        background: #e8f5e9;
+        color: var(--success);
+        display: block;
+        border-left: 4px solid var(--success);
+      }
+
+      #message.error {
+        background: #ffebee;
+        color: var(--danger);
+        display: block;
+        border-left: 4px solid var(--danger);
+      }
+
+      @media (max-width: 768px) {
+        header, main { padding: 16px; }
+        table { font-size: 13px; }
+        th, td { padding: 8px 6px; }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>📦 Учёт клиентов и заявок</h1>
+    </header>
+
+    <main>
+      <div id="message"></div>
+
+      <section class="grid">
+        <div class="card">
+          <h2>➕ Добавить клиента</h2>
+          <form id="student-form">
+            <input name="first_name" placeholder="Имя" required />
+            <input name="last_name" placeholder="Фамилия" required />
+            <input name="email" type="email" placeholder="Email" required />
+            <input name="group_name" placeholder="Адрес, например Мира 4" required />
+            <button type="submit">Создать клиента</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <h2>📋 Создать заявку</h2>
+          <form id="request-form">
+            <select name="client_id" id="request-student" required></select>
+            <input name="title" placeholder="Тип доставки" required />
+            <textarea name="description" placeholder="Детали: вес, габариты, примечания" required></textarea>
+            <button type="submit">Создать заявку</button>
+          </form>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>👥 Клиенты</h2>
+        <div style="overflow-x: auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>ФИО</th>
+                <th>Email</th>
+                <th>Адрес</th>
+                <th>Действия</th>
+              </tr>
+            </thead>
+            <tbody id="students-table"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>📦 Заявки</h2>
+        <div style="overflow-x: auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Клиент</th>
+                <th>Тип</th>
+                <th>Детали</th>
+                <th>Статус</th>
+                <th>Действия</th>
+              </tr>
+            </thead>
+            <tbody id="requests-table"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      const studentsTable = document.querySelector("#students-table");
+      const requestsTable = document.querySelector("#requests-table");
+      const requestStudentSelect = document.querySelector("#request-student");
+      const message = document.querySelector("#message");
+
+      let students = [];
+
+      function showMessage(text, type = "ok") {
+        message.textContent = text;
+        message.className = type;
+        window.setTimeout(() => {
+          message.className = "";
+          message.textContent = "";
+        }, 3500);
+      }
+
+      async function api(path, options = {}) {
+        const response = await fetch(path, {
+          headers: { "Content-Type": "application/json", ...(options.headers || {}) },
+          ...options,
+        });
+
+        if (!response.ok) {
+          let detail = `Ошибка ${response.status}`;
+          try {
+            const payload = await response.json();
+            detail = payload.detail || detail;
+          } catch {}
+          throw new Error(Array.isArray(detail) ? "Проверьте заполнение формы" : detail);
+        }
+
+        return response.status === 204 ? null : response.json();
+      }
+
+      function clientName(clientId) {
+        const client = students.find((item) => item.id === clientId);
+        return client ? `${client.last_name} ${client.first_name}` : `ID ${clientId}`;
+      }
+
+      async function loadStudents() {
+        students = await api("/clients");
+        studentsTable.innerHTML = students
+          .map(
+            (client) => `
+              <tr>
+                <td>${client.id}</td>
+                <td>${client.last_name} ${client.first_name}</td>
+                <td>${client.email}</td>
+                <td>${client.group_name}</td>
+                <td>
+                  <div class="actions">
+                    <button class="danger" onclick="deleteStudent(${client.id})">Удалить</button>
+                  </div>
+                </td>
+              </tr>
+            `,
+          )
+          .join("");
+
+        requestStudentSelect.innerHTML = students.length
+          ? students
+              .map(
+                (client) =>
+                  `<option value="${client.id}">${client.last_name} ${client.first_name} (${client.group_name})</option>`,
+              )
+              .join("")
+          : '<option value="">Сначала добавьте клиента</option>';
+      }
+
+      async function loadRequests() {
+        const requests = await api("/requests");
+        requestsTable.innerHTML = requests
+          .map(
+            (request) => `
+              <tr>
+                <td>${request.id}</td>
+                <td>${clientName(request.client_id)}</td>
+                <td>${request.title}</td>
+                <td>${request.description}</td>
+                <td><span class="status ${request.status}">${request.status}</span></td>
+                <td>
+                  <div class="actions">
+                    <button class="secondary" onclick="setStatus(${request.id}, 'approved')">Одобрить</button>
+                    <button class="secondary" onclick="setStatus(${request.id}, 'rejected')">Отклонить</button>
+                    <button class="danger" onclick="deleteRequest(${request.id})">Удалить</button>
+                  </div>
+                </td>
+              </tr>
+            `,
+          )
+          .join("");
+      }
+
+      async function refreshAll() {
+        await loadStudents();
+        await loadRequests();
+      }
+
+      document.querySelector("#student-form").addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const formData = new FormData(event.target);
+        try {
+          await api("/clients", {
+            method: "POST",
+            body: JSON.stringify(Object.fromEntries(formData)),
+          });
+          event.target.reset();
+          showMessage("✅ Клиент добавлен");
+          await refreshAll();
+        } catch (error) {
+          showMessage(`❌ ${error.message}`, "error");
+        }
+      });
+
+      document.querySelector("#request-form").addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const formData = new FormData(event.target);
+        const payload = Object.fromEntries(formData);
+        payload.client_id = Number(payload.client_id);
+        try {
+          await api("/requests", {
+            method: "POST",
+            body: JSON.stringify(payload),
+          });
+          event.target.reset();
+          showMessage("✅ Заказ создан");
+          await refreshAll();
+        } catch (error) {
+          showMessage(`❌ ${error.message}`, "error");
+        }
+      });
+
+      async function deleteStudent(clientId) {
+        if (!confirm("Удалить клиента?")) return;
+        try {
+          await api(`/clients/${clientId}`, { method: "DELETE" });
+          showMessage("🗑️ Клиент удалён");
+          await refreshAll();
+        } catch (error) {
+          showMessage(`❌ ${error.message}`, "error");
+        }
+      }
+
+      async function setStatus(requestId, status) {
+        try {
+          await api(`/requests/${requestId}`, {
+            method: "PATCH",
+            body: JSON.stringify({ status }),
+          });
+          showMessage("🔄 Статус обновлён");
+          await loadRequests();
+        } catch (error) {
+          showMessage(`❌ ${error.message}`, "error");
+        }
+      }
+
+      async function deleteRequest(requestId) {
+        if (!confirm("Удалить заявку?")) return;
+        try {
+          await api(`/requests/${requestId}`, { method: "DELETE" });
+          showMessage("🗑️ Заявка удалена");
+          await loadRequests();
+        } catch (error) {
+          showMessage(`❌ ${error.message}`, "error");
+        }
+      }
+
+      refreshAll().catch((error) => showMessage(`❌ ${error.message}`, "error"));
+    </script>
+  </body>
+</html>

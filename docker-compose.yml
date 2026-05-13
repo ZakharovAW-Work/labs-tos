@@ -1,0 +1,15 @@
+services:
+  api:
+    image: "client-requests-api:${TAG:-latest}"
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      APP_DATABASE_URL: "${APP_DATABASE_URL:-sqlite:////data/client_requests.db}"
+    ports:
+      - "8000:8000"
+    volumes:
+      - client_requests_data:/data
+
+volumes:
+  client_requests_data:

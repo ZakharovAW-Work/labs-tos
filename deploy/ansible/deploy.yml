@@ -1,0 +1,76 @@
+---
+- name: Deploy Client Requests API
+  hosts: client_requests_servers
+  become: true
+
+  vars:
+    compose_file: "{{ app_dir }}/docker-compose.yml"
+
+  tasks:
+    - name: Ensure application directory exists
+      ansible.builtin.file:
+        path: "{{ app_dir }}"
+        state: directory
+        owner: "{{ ansible_user }}"
+        group: "{{ ansible_user }}"
+        mode: "0755"
+
+    - name: Remove stale deployment files
+      ansible.builtin.file:
+        path: "{{ app_dir }}/{{ item }}"
+        state: absent
+      loop:
+        - app
+        - tests
+        - Dockerfile
+        - docker-compose.yml
+        - requirements.txt
+        - .dockerignore
+        - client_requests_api
+
+    - name: Copy project directories
+      ansible.builtin.copy:
+        src: "../../{{ item }}/"
+        dest: "{{ app_dir }}/{{ item }}/"
+        owner: "{{ ansible_user }}"
+        group: "{{ ansible_user }}"
+        mode: preserve
+      loop:
+        - app
+        - tests
+
+    - name: Copy project files
+      ansible.builtin.copy:
+        src: "../../{{ item }}"
+        dest: "{{ app_dir }}/{{ item }}"
+        owner: "{{ ansible_user }}"
+        group: "{{ ansible_user }}"
+        mode: preserve
+      loop:
+        - Dockerfile
+        - docker-compose.yml
+        - requirements.txt
+        - .dockerignore
+
+    - name: Build Docker image with unit tests
+      ansible.builtin.command:
+        cmd: docker compose build
+        chdir: "{{ app_dir }}"
+      changed_when: true
+
+    - name: Start API service
+      ansible.builtin.command:
+        cmd: docker compose up -d
+        chdir: "{{ app_dir }}"
+      changed_when: true
+
+    - name: Check running containers
+      ansible.builtin.command:
+        cmd: docker compose ps
+        chdir: "{{ app_dir }}"
+      register: compose_ps
+      changed_when: false
+
+    - name: Show deployment status
+      ansible.builtin.debug:
+        var: compose_ps.stdout_lines
